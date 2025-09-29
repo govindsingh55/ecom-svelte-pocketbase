@@ -1,0 +1,77 @@
+# Dependencies
+node_modules/
+web/node_modules/
+pb/node_modules/
+pb/pb_migrations/
+pb_data
+
+# PocketBase Data (keep pb_data folder but ignore specific files)
+pb/pb_data/*.db
+pb/pb_data/*.db-shm
+pb/pb_data/*.db-wal
+!pb/pb_data/
+!pb/pb_data/types.d.ts
+
+# Output directories
+web/.output/
+web/.vercel/
+web/.netlify/
+web/.wrangler/
+web/.svelte-kit/
+web/build/
+web/.svelte-kit/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.test
+
+# IDE and Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+*.lcov
+
+# nyc test coverage
+.nyc_output/
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Temporary folders
+tmp/
+temp/
+
+# Docker
+.dockerignore

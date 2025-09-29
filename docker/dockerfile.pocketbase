@@ -1,0 +1,28 @@
+# PocketBase Dockerfile
+FROM alpine:latest
+
+# Install ca-certificates for HTTPS requests
+RUN apk add --no-cache ca-certificates
+
+# Create app directory
+WORKDIR /app
+
+# Download and install PocketBase
+# Replace with the latest version from https://github.com/pocketbase/pocketbase/releases
+ARG POCKETBASE_VERSION=0.30.0
+RUN wget https://github.com/pocketbase/pocketbase/releases/download/v${POCKETBASE_VERSION}/pocketbase_${POCKETBASE_VERSION}_linux_amd64.zip \
+    && unzip pocketbase_${POCKETBASE_VERSION}_linux_amd64.zip \
+    && rm pocketbase_${POCKETBASE_VERSION}_linux_amd64.zip \
+    && chmod +x pocketbase
+
+# Create data directory
+RUN mkdir -p /app/data
+
+# Expose port
+EXPOSE 8090
+
+# Set environment variables
+ENV POCKETBASE_DATA_DIR=/app/data
+
+# Start PocketBase
+CMD ["./pocketbase", "serve", "--http=0.0.0.0:8090"]
