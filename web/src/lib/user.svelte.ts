@@ -70,7 +70,11 @@ class User {
 			if (error instanceof ClientResponseError && error.status === 401) {
 				this.status = 'unauthenticated';
 				this.authStore.clear();
-				goto('/login');
+				if (location.pathname.includes('/admin')) {
+					goto('/admin/login');
+				} else {
+					goto('/login');
+				}
 			}
 		}
 	}

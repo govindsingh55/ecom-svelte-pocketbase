@@ -1,8 +1,12 @@
 <script lang="ts">
-	import type { LayoutProps } from './$types';
-	import user from '$lib/user.svelte';
 	import { goto } from '$app/navigation';
+	import AppSidebar from '$lib/components/dashboard/app-sidebar.svelte';
+	import SiteHeader from '$lib/components/dashboard/site-header.svelte';
+	import * as Sidebar from '$lib/components/ui/sidebar/index.js';
+	import user from '$lib/user.svelte';
 	import { toast } from 'svelte-sonner';
+	import type { LayoutProps } from './$types';
+
 	let { data, children }: LayoutProps = $props();
 
 	let loading = $state(true);
@@ -25,5 +29,19 @@
 		<div class="border-primary h-10 w-10 animate-spin rounded-full border-b-2 border-t-2"></div>
 	</div>
 {:else}
-	{@render children()}
+	<Sidebar.Provider
+		style="--sidebar-width: calc(var(--spacing) * 72); --header-height: calc(var(--spacing) * 12);"
+	>
+		<AppSidebar variant="inset" />
+		<Sidebar.Inset>
+			<SiteHeader />
+			<div class="flex flex-1 flex-col">
+				<div class="@container/main flex flex-1 flex-col gap-2">
+					<div class="flex flex-col gap-4 py-4 md:gap-6 md:py-6">
+						{@render children()}
+					</div>
+				</div>
+			</div>
+		</Sidebar.Inset>
+	</Sidebar.Provider>
 {/if}
