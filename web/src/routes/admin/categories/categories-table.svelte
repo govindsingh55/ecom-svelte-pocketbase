@@ -234,7 +234,47 @@
 </script>
 
 <div class="flex w-full flex-col gap-4">
-	<div class="flex items-center justify-between">
+	<!-- Mobile Toolbar -->
+	<div class="flex flex-col gap-3 lg:hidden">
+		<div class="flex items-center gap-2">
+			<div class="relative flex-1">
+				<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+					{#if isSearching}
+						<LoaderIcon class="size-4 animate-spin text-muted-foreground" />
+					{:else}
+						<SearchIcon class="size-4 text-muted-foreground" />
+					{/if}
+				</div>
+				<Input
+					placeholder="Search categories..."
+					bind:value={searchValue}
+					oninput={(e) => handleSearchInput(e.currentTarget.value)}
+					class="h-10 w-full pl-9"
+				/>
+			</div>
+			<Button variant="default" size="icon" class="size-10 shrink-0">
+				<PlusIcon class="size-5" />
+			</Button>
+		</div>
+		<Select.Root 
+			type="single" 
+			value={statusFilter}
+			onValueChange={(v) => v && updateStatusFilter(v)}
+		>
+			<Select.Trigger class="h-10 w-full">
+				{statusFilter === "all" ? "All Status" : statusFilter}
+			</Select.Trigger>
+			<Select.Content>
+				<Select.Item value="all">All Status</Select.Item>
+				<Select.Item value="published">Published</Select.Item>
+				<Select.Item value="draft">Draft</Select.Item>
+				<Select.Item value="trash">Trash</Select.Item>
+			</Select.Content>
+		</Select.Root>
+	</div>
+
+	<!-- Desktop Toolbar -->
+	<div class="hidden items-center justify-between lg:flex">
 		<div class="flex flex-1 items-center gap-2">
 			<div class="relative">
 				<div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
@@ -248,7 +288,7 @@
 					placeholder="Filter categories..."
 					bind:value={searchValue}
 					oninput={(e) => handleSearchInput(e.currentTarget.value)}
-					class="h-8 w-[150px] pl-9 lg:w-[250px]"
+					class="h-8 w-[250px] pl-9"
 				/>
 			</div>
 			<Select.Root 
@@ -273,8 +313,7 @@
 					{#snippet child({ props })}
 						<Button variant="outline" size="sm" {...props}>
 							<LayoutColumnsIcon />
-							<span class="hidden lg:inline">Customize Columns</span>
-							<span class="lg:hidden">Columns</span>
+							<span>Customize Columns</span>
 							<ChevronDownIcon />
 						</Button>
 					{/snippet}
@@ -295,69 +334,178 @@
 			</DropdownMenu.Root>
 			<Button variant="outline" size="sm">
 				<PlusIcon />
-				<span class="hidden lg:inline">Add Category</span>
+				<span>Add Category</span>
 			</Button>
 		</div>
 	</div>
 
-	<div class="overflow-hidden rounded-lg border">
-		<Table.Root>
-			<Table.Header class="bg-muted sticky top-0 z-10">
-				{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
-					<Table.Row>
-						{#each headerGroup.headers as header (header.id)}
-							<Table.Head colspan={header.colSpan} class="font-bold">
-								{#if !header.isPlaceholder}
-									<FlexRender
-										content={header.column.columnDef.header}
-										context={header.getContext()}
-									/>
-								{/if}
-							</Table.Head>
-						{/each}
-					</Table.Row>
-				{/each}
-			</Table.Header>
-			<Table.Body>
-				{#if table.getRowModel().rows?.length}
-					{#each table.getRowModel().rows as row (row.id)}
-						<Table.Row data-state={row.getIsSelected() && "selected"}>
-							{#each row.getVisibleCells() as cell (cell.id)}
-								<Table.Cell>
-									{#if cell.column.id === "status"}
-										{@render StatusBadge({ row })}
-									{:else if cell.column.id === "created" || cell.column.id === "updated"}
-										{@render DateCell({ value: cell.getValue() as string })}
-									{:else if cell.column.id === "actions"}
-										{@render ActionsCell()}
-									{:else}
+	<!-- Mobile Card View -->
+	<div class="flex flex-col gap-3 lg:hidden">
+		{#if table.getRowModel().rows?.length}
+			{#each table.getRowModel().rows as row (row.id)}
+				<div class="rounded-lg border bg-card p-4">
+					<div class="flex items-start justify-between gap-3">
+						<div class="flex-1 space-y-2">
+							<div class="flex items-center gap-2">
+								<h3 class="font-semibold">{row.original.title}</h3>
+								{@render StatusBadge({ row })}
+							</div>
+							<div class="text-muted-foreground space-y-1 text-sm">
+								<div class="flex items-center gap-2">
+									<span class="text-xs font-medium">Created:</span>
+									{new Date(row.original.created).toLocaleDateString("en-US", {
+										year: "numeric",
+										month: "short",
+										day: "numeric",
+									})}
+								</div>
+								<div class="flex items-center gap-2">
+									<span class="text-xs font-medium">Updated:</span>
+									{new Date(row.original.updated).toLocaleDateString("en-US", {
+										year: "numeric",
+										month: "short",
+										day: "numeric",
+									})}
+								</div>
+							</div>
+						</div>
+						<DropdownMenu.Root>
+							<DropdownMenu.Trigger class="data-[state=open]:bg-muted text-muted-foreground">
+								{#snippet child({ props })}
+									<Button variant="ghost" size="icon" class="size-9" {...props}>
+										<DotsVerticalIcon class="size-5" />
+										<span class="sr-only">Open menu</span>
+									</Button>
+								{/snippet}
+							</DropdownMenu.Trigger>
+							<DropdownMenu.Content align="end" class="w-40">
+								<DropdownMenu.Item>Edit</DropdownMenu.Item>
+								<DropdownMenu.Item>Duplicate</DropdownMenu.Item>
+								<DropdownMenu.Separator />
+								<DropdownMenu.Item variant="destructive">Delete</DropdownMenu.Item>
+							</DropdownMenu.Content>
+						</DropdownMenu.Root>
+					</div>
+				</div>
+			{/each}
+		{:else}
+			<div class="flex h-40 items-center justify-center rounded-lg border">
+				<p class="text-muted-foreground text-sm">No categories found.</p>
+			</div>
+		{/if}
+	</div>
+
+	<!-- Desktop Table View -->
+	<div class="hidden overflow-hidden rounded-lg border lg:block">
+		<div class="overflow-x-auto">
+			<Table.Root>
+				<Table.Header class="bg-muted sticky top-0 z-10">
+					{#each table.getHeaderGroups() as headerGroup (headerGroup.id)}
+						<Table.Row>
+							{#each headerGroup.headers as header (header.id)}
+								<Table.Head colspan={header.colSpan} class="font-bold">
+									{#if !header.isPlaceholder}
 										<FlexRender
-											content={cell.column.columnDef.cell}
-											context={cell.getContext()}
+											content={header.column.columnDef.header}
+											context={header.getContext()}
 										/>
 									{/if}
-								</Table.Cell>
+								</Table.Head>
 							{/each}
 						</Table.Row>
 					{/each}
-				{:else}
-					<Table.Row>
-						<Table.Cell colspan={columns.length} class="h-24 text-center">
-							No categories found.
-						</Table.Cell>
-					</Table.Row>
-				{/if}
-			</Table.Body>
-		</Table.Root>
+				</Table.Header>
+				<Table.Body>
+					{#if table.getRowModel().rows?.length}
+						{#each table.getRowModel().rows as row (row.id)}
+							<Table.Row data-state={row.getIsSelected() && "selected"}>
+								{#each row.getVisibleCells() as cell (cell.id)}
+									<Table.Cell>
+										{#if cell.column.id === "status"}
+											{@render StatusBadge({ row })}
+										{:else if cell.column.id === "created" || cell.column.id === "updated"}
+											{@render DateCell({ value: cell.getValue() as string })}
+										{:else if cell.column.id === "actions"}
+											{@render ActionsCell()}
+										{:else}
+											<FlexRender
+												content={cell.column.columnDef.cell}
+												context={cell.getContext()}
+											/>
+										{/if}
+									</Table.Cell>
+								{/each}
+							</Table.Row>
+						{/each}
+					{:else}
+						<Table.Row>
+							<Table.Cell colspan={columns.length} class="h-24 text-center">
+								No categories found.
+							</Table.Cell>
+						</Table.Row>
+					{/if}
+				</Table.Body>
+			</Table.Root>
+		</div>
 	</div>
 
-	<div class="flex items-center justify-between px-4 lg:px-6">
-		<div class="text-muted-foreground hidden flex-1 text-sm lg:flex">
+	<!-- Mobile Pagination -->
+	<div class="flex flex-col gap-3 lg:hidden">
+		<div class="flex items-center justify-between">
+			<p class="text-muted-foreground text-sm">
+				Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+			</p>
+			<Select.Root
+				type="single"
+				bind:value={
+					() => `${table.getState().pagination.pageSize}`,
+					(v) => table.setPageSize(Number(v))
+				}
+			>
+				<Select.Trigger class="h-9 w-20">
+					{table.getState().pagination.pageSize}
+				</Select.Trigger>
+				<Select.Content side="top">
+					{#each [10, 20, 30, 40, 50] as pageSize (pageSize)}
+						<Select.Item value={pageSize.toString()}>
+							{pageSize}
+						</Select.Item>
+					{/each}
+				</Select.Content>
+			</Select.Root>
+		</div>
+		<div class="flex items-center justify-between gap-2">
+			<Button
+				variant="outline"
+				size="sm"
+				class="flex-1"
+				onclick={() => table.previousPage()}
+				disabled={!table.getCanPreviousPage()}
+			>
+				<ChevronLeftIcon />
+				Previous
+			</Button>
+			<Button
+				variant="outline"
+				size="sm"
+				class="flex-1"
+				onclick={() => table.nextPage()}
+				disabled={!table.getCanNextPage()}
+			>
+				Next
+				<ChevronRightIcon />
+			</Button>
+		</div>
+	</div>
+
+	<!-- Desktop Pagination -->
+	<div class="hidden items-center justify-between px-4 lg:flex lg:px-6">
+		<div class="text-muted-foreground flex-1 text-sm">
 			{table.getFilteredSelectedRowModel().rows.length} of
 			{table.getFilteredRowModel().rows.length} row(s) selected.
 		</div>
-		<div class="flex w-full items-center gap-8 lg:w-fit">
-			<div class="hidden items-center gap-2 lg:flex">
+		<div class="flex items-center gap-8">
+			<div class="flex items-center gap-2">
 				<Label for="rows-per-page" class="text-sm font-medium">Rows per page</Label>
 				<Select.Root
 					type="single"
@@ -378,14 +526,15 @@
 					</Select.Content>
 				</Select.Root>
 			</div>
-			<div class="flex w-fit items-center justify-center text-sm font-medium">
+			<div class="flex items-center justify-center text-sm font-medium">
 				Page {table.getState().pagination.pageIndex + 1} of
 				{table.getPageCount()}
 			</div>
-			<div class="ml-auto flex items-center gap-2 lg:ml-0">
+			<div class="flex items-center gap-2">
 				<Button
 					variant="outline"
-					class="hidden h-8 w-8 p-0 lg:flex"
+					class="size-8"
+					size="icon"
 					onclick={() => table.setPageIndex(0)}
 					disabled={!table.getCanPreviousPage()}
 				>
@@ -414,7 +563,7 @@
 				</Button>
 				<Button
 					variant="outline"
-					class="hidden size-8 lg:flex"
+					class="size-8"
 					size="icon"
 					onclick={() => table.setPageIndex(table.getPageCount() - 1)}
 					disabled={!table.getCanNextPage()}
