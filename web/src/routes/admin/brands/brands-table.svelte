@@ -231,6 +231,37 @@
 		}
 		await goto(url.toString(), { keepFocus: true, noScroll: true, invalidateAll: true });
 	}
+
+	function openCreateModal() {
+		const url = new URL($page.url);
+		// Preserve existing search and status params
+		url.searchParams.set("modal", "create");
+		goto(url.toString(), { replaceState: true, noScroll: true, keepFocus: true });
+	}
+
+	function openEditModal(brand: Brand) {
+		const url = new URL($page.url);
+		// Preserve existing search and status params
+		url.searchParams.set("modal", "edit");
+		url.searchParams.set("id", brand.id);
+		goto(url.toString(), { replaceState: true, noScroll: true, keepFocus: true });
+	}
+
+	function duplicateBrand(brand: Brand) {
+		const url = new URL($page.url);
+		// Preserve existing search and status params
+		url.searchParams.set("modal", "create");
+		url.searchParams.set("duplicate", brand.id);
+		goto(url.toString(), { replaceState: true, noScroll: true, keepFocus: true });
+	}
+
+	function openDeleteModal(brand: Brand) {
+		const url = new URL($page.url);
+		// Preserve existing search and status params
+		url.searchParams.set("modal", "delete");
+		url.searchParams.set("id", brand.id);
+		goto(url.toString(), { replaceState: true, noScroll: true, keepFocus: true });
+	}
 </script>
 
 <div class="flex w-full flex-col gap-4">
@@ -252,7 +283,7 @@
 					class="h-10 w-full pl-9"
 				/>
 			</div>
-			<Button variant="default" size="icon" class="size-10 shrink-0">
+			<Button variant="default" size="icon" class="size-10 shrink-0" onclick={openCreateModal}>
 				<PlusIcon class="size-5" />
 			</Button>
 		</div>
@@ -332,7 +363,7 @@
 					{/each}
 				</DropdownMenu.Content>
 			</DropdownMenu.Root>
-			<Button variant="outline" size="sm">
+			<Button variant="outline" size="sm" onclick={openCreateModal}>
 				<PlusIcon />
 				<span>Add Brand</span>
 			</Button>
@@ -379,10 +410,21 @@
 								{/snippet}
 							</DropdownMenu.Trigger>
 							<DropdownMenu.Content align="end" class="w-40">
-								<DropdownMenu.Item>Edit</DropdownMenu.Item>
-								<DropdownMenu.Item>Duplicate</DropdownMenu.Item>
-								<DropdownMenu.Separator />
-								<DropdownMenu.Item variant="destructive">Delete</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={() => openEditModal(row.original)}>
+									Edit
+								</DropdownMenu.Item>
+								<DropdownMenu.Item onclick={() => duplicateBrand(row.original)}>
+									Duplicate
+								</DropdownMenu.Item>
+								{#if row.original.status !== 'trash'}
+									<DropdownMenu.Separator />
+									<DropdownMenu.Item 
+										onclick={() => openDeleteModal(row.original)}
+										class="text-destructive hover:bg-destructive hover:text-destructive-foreground focus:bg-destructive focus:text-destructive-foreground"
+									>
+										Delete
+									</DropdownMenu.Item>
+								{/if}
 							</DropdownMenu.Content>
 						</DropdownMenu.Root>
 					</div>
@@ -426,7 +468,7 @@
 										{:else if cell.column.id === "created" || cell.column.id === "updated"}
 											{@render DateCell({ value: cell.getValue() as string })}
 										{:else if cell.column.id === "actions"}
-											{@render ActionsCell()}
+											{@render ActionsCell({ row })}
 										{:else}
 											<FlexRender
 												content={cell.column.columnDef.cell}
@@ -602,7 +644,7 @@
 	</div>
 {/snippet}
 
-{#snippet ActionsCell()}
+{#snippet ActionsCell({ row }: { row: any })}
 	<div class="flex justify-end">
 		<DropdownMenu.Root>
 			<DropdownMenu.Trigger class="data-[state=open]:bg-muted text-muted-foreground flex size-8">
@@ -614,10 +656,21 @@
 				{/snippet}
 			</DropdownMenu.Trigger>
 			<DropdownMenu.Content align="end" class="w-32">
-				<DropdownMenu.Item>Edit</DropdownMenu.Item>
-				<DropdownMenu.Item>Duplicate</DropdownMenu.Item>
-				<DropdownMenu.Separator />
-				<DropdownMenu.Item variant="destructive">Delete</DropdownMenu.Item>
+				<DropdownMenu.Item onclick={() => openEditModal(row.original)}>
+					Edit
+				</DropdownMenu.Item>
+				<DropdownMenu.Item onclick={() => duplicateBrand(row.original)}>
+					Duplicate
+				</DropdownMenu.Item>
+				{#if row.original.status !== 'trash'}
+					<DropdownMenu.Separator />
+					<DropdownMenu.Item 
+						onclick={() => openDeleteModal(row.original)}
+						class="text-destructive hover:bg-destructive hover:text-destructive-foreground focus:bg-destructive focus:text-destructive-foreground"
+					>
+						Delete
+					</DropdownMenu.Item>
+				{/if}
 			</DropdownMenu.Content>
 		</DropdownMenu.Root>
 	</div>

@@ -2,8 +2,12 @@
 	import type { PageData } from './$types';
 	import pb from '$lib/pb';
 	import type { Category } from './schema';
+	import { page } from '$app/stores';
 	import CategoriesTable from './categories-table.svelte';
 	import CategoriesTableSkeleton from './categories-table-skeleton.svelte';
+	import CreateCategorySheet from './create-category-sheet.svelte';
+	import EditCategorySheet from './edit-category-sheet.svelte';
+	import DeleteCategoryModal from './delete-category-modal.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import RefreshIcon from '@tabler/icons-svelte/icons/refresh';
@@ -14,6 +18,50 @@
 	let categories = $state<Category[]>(data.categories);
 	let loading = $state(false);
 	let error = $state<string | null>(null);
+
+	// Update categories when data changes (e.g., when filters change)
+	$effect(() => {
+		categories = data.categories;
+	});
+
+	// Handle optimistic update when new category is created
+	function handleCategoryCreated(newCategory: Category) {
+		// Add to the beginning of the list (since it's sorted by -created)
+		categories = [newCategory, ...categories];
+	}
+
+	// Handle optimistic update when category is updated
+	function handleCategoryUpdated(updatedCategory: Category) {
+		// Update the category in the list
+		categories = categories.map(category => category.id === updatedCategory.id ? updatedCategory : category);
+	}
+
+	// Get the category to edit from URL params
+	let categoryToEdit = $derived(() => {
+		const id = $page.url.searchParams.get('id');
+		return id ? categories.find(category => category.id === id) : undefined;
+	});
+
+	// Get the category to delete from URL params
+	let categoryToDelete = $derived(() => {
+		const id = $page.url.searchParams.get('id');
+		return id ? categories.find(category => category.id === id) : undefined;
+	});
+
+	// Handle category deletion (optimistic update)
+	function handleCategoryDeleted(deletedCategory: Category, deletePermanently: boolean) {
+		if (deletePermanently) {
+			// Remove from the list completely
+			categories = categories.filter(category => category.id !== deletedCategory.id);
+		} else {
+			// Update status to trash
+			categories = categories.map(category => 
+				category.id === deletedCategory.id 
+					? { ...category, status: 'trash' as const }
+					: category
+			);
+		}
+	}
 
 	async function refreshCategories() {
 		loading = true;
@@ -67,5 +115,15 @@
 		<CategoriesTableSkeleton />
 	{:else}
 		<CategoriesTable data={categories} />
+	{/if}
+
+	<CreateCategorySheet onSuccess={handleCategoryCreated} />
+	
+	{#if categoryToEdit()}
+		<EditCategorySheet category={categoryToEdit()!} onSuccess={handleCategoryUpdated} />
+	{/if}
+	
+	{#if categoryToDelete()}
+		<DeleteCategoryModal category={categoryToDelete()!} onSuccess={handleCategoryDeleted} />
 	{/if}
 </div>
